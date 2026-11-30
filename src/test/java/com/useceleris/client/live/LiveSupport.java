@@ -366,11 +366,11 @@ final class LiveSupport implements BeforeEachCallback, AfterEachCallback {
     String digest;
 
     try {
-      Mac hmac = Mac.getInstance("HmacSHA512");
-      hmac.init(new SecretKeySpec(signingSecret.getBytes(UTF_8), "HmacSHA512"));
+      Mac hmac = Mac.getInstance("HmacSHA256");
+      hmac.init(new SecretKeySpec(signingSecret.getBytes(UTF_8), "HmacSHA256"));
       digest = HexFormat.of().formatHex(hmac.doFinal(payload.getBytes(UTF_8)));
     } catch (GeneralSecurityException failure) {
-      throw new IllegalStateException("HMAC-SHA512 is unavailable", failure);
+      throw new IllegalStateException("HMAC-SHA256 is unavailable", failure);
     }
 
     String signature =

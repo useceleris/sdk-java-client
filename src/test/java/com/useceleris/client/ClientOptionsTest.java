@@ -42,7 +42,7 @@ class ClientOptionsTest {
   void eachTimeoutAcceptsOneMillisecondToFifteenMinutes(String field) {
     for (Duration accepted :
         List.of(Duration.ofMillis(1), Duration.ofNanos(1_500_000), Duration.ofMillis(900_000))) {
-      ClientOptions.Builder builder = ClientOptions.builder(PROVIDER);
+      ClientOptions.Builder builder = ClientOptions.builder(TestRuntime.APP_ID, PROVIDER);
       setTimeout(builder, field, accepted);
 
       assertEquals(accepted, timeoutOf(builder.build(), field));
@@ -73,7 +73,7 @@ class ClientOptionsTest {
     // A null reconnect timeout is the unset one, which follows the connect timeout.
     if (field.equals("reconnectTimeout")) {
       ClientOptions unset =
-          ClientOptions.builder(PROVIDER)
+          ClientOptions.builder(TestRuntime.APP_ID, PROVIDER)
               .connectTimeout(Duration.ofMillis(4000))
               .reconnectTimeout(null)
               .build();
@@ -90,7 +90,7 @@ class ClientOptionsTest {
   void sizesAcceptOneToTheLargestInt() {
     for (int accepted : new int[] {1, Integer.MAX_VALUE}) {
       ClientOptions options =
-          ClientOptions.builder(PROVIDER)
+          ClientOptions.builder(TestRuntime.APP_ID, PROVIDER)
               .publishQueueSize(accepted)
               .deduplicationWindowSize(accepted)
               .build();
@@ -113,7 +113,9 @@ class ClientOptionsTest {
   void maximumReconnectAttemptsAcceptsOneToOneHundred() {
     for (int accepted : new int[] {1, 100}) {
       ClientOptions options =
-          ClientOptions.builder(PROVIDER).maximumReconnectAttempts(accepted).build();
+          ClientOptions.builder(TestRuntime.APP_ID, PROVIDER)
+              .maximumReconnectAttempts(accepted)
+              .build();
 
       assertEquals(accepted, options.maximumReconnectAttempts);
     }
@@ -132,9 +134,34 @@ class ClientOptionsTest {
   } // end method maximumReconnectAttemptsAcceptsOneToOneHundred
 
   @Test
+  void appIdAcceptsLettersDigitsAndUnderscores() {
+    ClientOptions.builder("a", PROVIDER).build();
+    ClientOptions.builder("azAZ09_", PROVIDER).build();
+
+    assertEquals("Invalid client options. appId: Must not be empty.", refusalOfAppId(""));
+    assertEquals("Invalid client options. appId: Required.", refusalOfAppId(null));
+
+    for (String refused :
+        new String[] {
+          "a.b", "a-b", "a/b", "a b", "a\u00e9", "識", "a\n", "a@", "a[", "a`", "a{"
+        }) {
+      assertEquals(
+          "Invalid client options. appId: Must contain only ASCII letters, digits or underscores"
+              + " (_).",
+          refusalOfAppId(refused));
+    }
+  } // end method appIdAcceptsLettersDigitsAndUnderscores
+
+  @Test
+  void theAppIdIsNeverInTheError() {
+    assertFalse(refusalOfAppId("secret.value").contains("secret"));
+  } // end method theAppIdIsNeverInTheError
+
+  @Test
   void requiredValuesAreNamed() {
     CelerisException missingProvider =
-        assertThrows(CelerisException.class, () -> ClientOptions.builder(null).build());
+        assertThrows(
+            CelerisException.class, () -> ClientOptions.builder(TestRuntime.APP_ID, null).build());
     assertEquals(ErrorCode.CONFIGURATION, missingProvider.code());
     assertEquals(
         "Invalid client options. credentialProvider: Required.", missingProvider.getMessage());
@@ -149,7 +176,8 @@ class ClientOptionsTest {
   @Test
   void everyFailureIsReportedInFieldOrder() {
     assertEquals(
-        "Invalid client options. credentialProvider: Required. baseUrl: Required. connectTimeout:"
+        "Invalid client options. appId: Required. credentialProvider: Required. baseUrl: Required."
+            + " connectTimeout:"
             + " Must be at least 1 ms. reconnectTimeout: Must be at most 15 minutes."
             + " presenceQueryTimeout: Required. publishQueueSize: Must be at least 1."
             + " deduplicationWindowSize: Must be at least 1. maximumReconnectAttempts: Must be at"
@@ -157,7 +185,7 @@ class ClientOptionsTest {
         assertThrows(
                 CelerisException.class,
                 () ->
-                    ClientOptions.builder(null)
+                    ClientOptions.builder(null, null)
                         .baseUrl(null)
                         .connectTimeout(Duration.ZERO)
                         .reconnectTimeout(LONGEST.plusMillis(1))
@@ -174,7 +202,8 @@ class ClientOptionsTest {
   // ENDPOINT-01: consumers do not configure where Celeris lives.
   @Test
   void theDefaultBaseUrlIsProduction() {
-    CelerisClient client = CelerisClient.create(ClientOptions.builder(PROVIDER).build());
+    CelerisClient client =
+        CelerisClient.create(ClientOptions.builder(TestRuntime.APP_ID, PROVIDER).build());
 
     assertEquals("wss://realtime.useceleris.com", client.baseUrl.toString());
   } // end method theDefaultBaseUrlIsProduction
@@ -365,11 +394,19 @@ class ClientOptionsTest {
     runtime.connectedChannel();
 
     assertEquals(
-        "ws://localhost:8080/channel/room-1?payload=payload-1&signature=signature-1",
+        "ws://localhost:8080/channel/app_test.room-1?payload=payload-1&signature=signature-1",
         runtime.socket().url.toString());
   } // end method loopbackNeedsTheOptIn
 
   // ---- Helpers ----
+
+  private static String refusalOfAppId(String appId) {
+    CelerisException failure =
+        assertThrows(CelerisException.class, () -> ClientOptions.builder(appId, PROVIDER).build());
+    assertEquals(ErrorCode.CONFIGURATION, failure.code());
+
+    return failure.getMessage();
+  } // end method refusalOfAppId
 
   /** A connected channel whose connection dropped, with what it reported since. */
   private record Outage(
@@ -430,7 +467,7 @@ class ClientOptionsTest {
   } // end method connectAndDrop
 
   private static String refusal(Consumer<ClientOptions.Builder> configure) {
-    ClientOptions.Builder builder = ClientOptions.builder(PROVIDER);
+    ClientOptions.Builder builder = ClientOptions.builder(TestRuntime.APP_ID, PROVIDER);
     configure.accept(builder);
     CelerisException failure = assertThrows(CelerisException.class, builder::build);
     assertEquals(ErrorCode.CONFIGURATION, failure.code());

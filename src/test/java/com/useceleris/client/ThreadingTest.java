@@ -94,6 +94,7 @@ class ThreadingTest {
   private static CelerisClient client(TestWebSocketServer server) {
     return CelerisClient.create(
         ClientOptions.builder(
+                TestRuntime.APP_ID,
                 request ->
                     CompletableFuture.completedFuture(new Credentials("payload", "signature")))
             .baseUrl("ws://127.0.0.1:" + server.port())
@@ -107,6 +108,7 @@ class ThreadingTest {
       Channel channel =
           CelerisClient.create(
                   ClientOptions.builder(
+                          TestRuntime.APP_ID,
                           request ->
                               CompletableFuture.completedFuture(
                                   new Credentials("payload", "signature")))

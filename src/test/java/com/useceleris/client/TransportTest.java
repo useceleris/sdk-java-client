@@ -30,7 +30,8 @@ class TransportTest {
 
   private static CelerisClient client(String baseUrl) {
     return CelerisClient.create(
-        ClientOptions.builder(request -> CompletableFuture.completedFuture(CREDENTIALS))
+        ClientOptions.builder(
+                TestRuntime.APP_ID, request -> CompletableFuture.completedFuture(CREDENTIALS))
             .baseUrl(baseUrl)
             .allowInsecureLoopback(true)
             .connectTimeout(Duration.ofSeconds(5))
@@ -62,7 +63,8 @@ class TransportTest {
       TestWebSocketServer.Peer peer = server.accept();
       connected.get(10, TimeUnit.SECONDS);
 
-      assertEquals("/channel/room-1?payload=payload-1&signature=signature-1", peer.requestTarget);
+      assertEquals(
+          "/channel/app_test.room-1?payload=payload-1&signature=signature-1", peer.requestTarget);
 
       ByteArrayBuilder frame = new ByteArrayBuilder();
       frame.text("@MSG\n$4\nuser\n$7\ndefault\n$3\nm-1\n:1\n$" + large.length + "\n");

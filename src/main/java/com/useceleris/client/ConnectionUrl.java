@@ -65,7 +65,8 @@ final class ConnectionUrl {
    * Where one attempt connects. The credentials travel in its query, so it must never reach an
    * error, a log or a caller.
    */
-  static URI credentialUrl(URI baseUrl, String channelReference, Credentials credentials) {
+  static URI credentialUrl(
+      URI baseUrl, String appId, String channelReference, Credentials credentials) {
     String path = baseUrl.getRawPath() == null ? "" : baseUrl.getRawPath();
     int end = path.length();
 
@@ -86,6 +87,8 @@ final class ConnectionUrl {
             + authority
             + path.substring(0, end)
             + "/channel/"
+            + appId
+            + '.'
             + channelReference
             + "?payload="
             + URLEncoder.encode(credentials.payload(), StandardCharsets.UTF_8)

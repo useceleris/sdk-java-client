@@ -442,7 +442,8 @@ public final class Channel implements AutoCloseable {
     }
 
     URI url =
-        ConnectionUrl.credentialUrl(client.baseUrl, reference, Objects.requireNonNull(credentials));
+        ConnectionUrl.credentialUrl(
+            client.baseUrl, client.appId, reference, Objects.requireNonNull(credentials));
     Duration elapsed = Duration.ofNanos(timers.monotonicNanos() - current.startedAt);
     Duration remaining = attemptTimeout(current).minus(elapsed);
 
@@ -695,7 +696,7 @@ public final class Channel implements AutoCloseable {
     return new CelerisException(
         ErrorCode.TRANSPORT,
         "WebSocket handshake failed: the server refused the connection or could not be reached."
-            + " Check the base URL, the credentials and the channel reference.");
+            + " Check the base URL, the app id, the credentials and the channel reference.");
   } // end method handshakeFailed
 
   private static CelerisException providerFailed() {

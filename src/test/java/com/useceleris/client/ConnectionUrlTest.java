@@ -145,17 +145,17 @@ class ConnectionUrlTest {
   @CsvSource(
       delimiter = '|',
       value = {
-        "wss://example.test | wss://example.test/channel/",
-        "wss://example.test/ | wss://example.test/channel/",
-        "wss://example.test/prefix/// | wss://example.test/prefix/channel/",
-        "wss://example.test:8443/a/b/ | wss://example.test:8443/a/b/channel/",
-        "wss://example.test/a%2Fb/ | wss://example.test/a%2Fb/channel/",
-        "ws://[::1]:19002 | ws://[::1]:19002/channel/",
-        "ws://127.0.0.1:19002/// | ws://127.0.0.1:19002/channel/"
+        "wss://example.test | wss://example.test/channel/app_1.",
+        "wss://example.test/ | wss://example.test/channel/app_1.",
+        "wss://example.test/prefix/// | wss://example.test/prefix/channel/app_1.",
+        "wss://example.test:8443/a/b/ | wss://example.test:8443/a/b/channel/app_1.",
+        "wss://example.test/a%2Fb/ | wss://example.test/a%2Fb/channel/app_1.",
+        "ws://[::1]:19002 | ws://[::1]:19002/channel/app_1.",
+        "ws://127.0.0.1:19002/// | ws://127.0.0.1:19002/channel/app_1."
       })
   void keepsTheBasePathWithoutTrailingSlashes(String baseUrl, String expectedPrefix) {
     URI base = ConnectionUrl.validateBaseUrl(baseUrl, true);
-    URI url = ConnectionUrl.credentialUrl(base, "room-1", new Credentials("p", "s"));
+    URI url = ConnectionUrl.credentialUrl(base, "app_1", "room-1", new Credentials("p", "s"));
 
     assertEquals(expectedPrefix + "room-1?payload=p&signature=s", url.toString());
     assertEquals(baseUrl, base.toString());
@@ -167,11 +167,20 @@ class ConnectionUrlTest {
     URI url =
         ConnectionUrl.credentialUrl(
             ConnectionUrl.validateBaseUrl("wss://example.test", false),
+            "app_1",
             reference,
             new Credentials("p", "s"));
 
-    assertEquals("/channel/" + reference, url.getPath());
+    assertEquals("/channel/app_1." + reference, url.getPath());
   } // end method keepsAMaximumLengthChannelReference
+
+  @Test
+  void joinsTheAppIdAndTheChannelWithAnUnencodedFullStop() {
+    URI base = ConnectionUrl.validateBaseUrl("wss://example.test/prefix/", false);
+    URI url = ConnectionUrl.credentialUrl(base, "app_1", "room-1", new Credentials("p", "s"));
+
+    assertEquals("/prefix/channel/app_1.room-1", url.getRawPath());
+  } // end method joinsTheAppIdAndTheChannelWithAnUnencodedFullStop
 
   // Expected encodings worked by hand from the URLSearchParams serializer: ASCII alphanumerics and
   // *-._ stay, a space becomes +, and every other byte of the UTF-8 encoding is %XX in upper case.
@@ -191,11 +200,12 @@ class ConnectionUrlTest {
     URI url =
         ConnectionUrl.credentialUrl(
             ConnectionUrl.validateBaseUrl("wss://example.test", false),
+            "app_1",
             "room",
             new Credentials(value, value));
 
     assertEquals(
-        "wss://example.test/channel/room?payload=" + encoded + "&signature=" + encoded,
+        "wss://example.test/channel/app_1.room?payload=" + encoded + "&signature=" + encoded,
         url.toString());
 
     // Decoding the query as a form gives back each value exactly: encoded once, never twice.
@@ -212,11 +222,12 @@ class ConnectionUrlTest {
     URI url =
         ConnectionUrl.credentialUrl(
             ConnectionUrl.validateBaseUrl("wss://example.test", false),
+            "app_1",
             "room",
             new Credentials("a\r\nb", "\u0000\t"));
 
     assertEquals(
-        "wss://example.test/channel/room?payload=a%0D%0Ab&signature=%00%09", url.toString());
+        "wss://example.test/channel/app_1.room?payload=a%0D%0Ab&signature=%00%09", url.toString());
   } // end method encodesLineBreaksAndControlCharacters
 
   @Test
@@ -235,7 +246,7 @@ class ConnectionUrlTest {
     URI base = ConnectionUrl.validateBaseUrl("wss://@example.test/base", false);
 
     assertEquals(
-        "wss://example.test/base/channel/room-1?payload=p&signature=s",
-        ConnectionUrl.credentialUrl(base, "room-1", new Credentials("p", "s")).toString());
+        "wss://example.test/base/channel/app_1.room-1?payload=p&signature=s",
+        ConnectionUrl.credentialUrl(base, "app_1", "room-1", new Credentials("p", "s")).toString());
   } // end method anEmptyUserPartIsNotAUsername
 } // end class ConnectionUrlTest

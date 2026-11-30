@@ -27,7 +27,7 @@ Java 17 or newer, module `com.useceleris.client`. The WebSocket is the JDK's own
 ## Quickstart
 
 ```java
-CelerisClient client = CelerisClient.create(ClientOptions.builder(credentialProvider).build());
+CelerisClient client = CelerisClient.create(ClientOptions.builder(appId, credentialProvider).build());
 
 try (Channel channel = client.channel("room-42")) {
   Segment chat = channel.segment("chat");
@@ -43,7 +43,7 @@ try (Channel channel = client.channel("room-42")) {
 }
 ```
 
-`credentialProvider` fetches signed credentials from your server; see [Credentials](#credentials). The SDK's threads are daemon threads, so a program that only listens keeps its main thread alive itself. [examples/Quickstart](examples/com/useceleris/examples/Quickstart.java) is a complete program, with presence.
+`appId` is the public id of your app, the same for all its API keys. It has only ASCII letters, digits or underscores. `credentialProvider` fetches signed credentials from your server; see [Credentials](#credentials). The SDK's threads are daemon threads, so a program that only listens keeps its main thread alive itself. [examples/Quickstart](examples/com/useceleris/examples/Quickstart.java) is a complete program, with presence.
 
 ## Credentials
 
@@ -338,7 +338,7 @@ The production endpoint is built in. Set `baseUrl` only for a local stack or ano
 ```java
 CelerisClient client =
     CelerisClient.create(
-        ClientOptions.builder(credentialProvider)
+        ClientOptions.builder(appId, credentialProvider)
             .baseUrl("ws://localhost:19002")
             .allowInsecureLoopback(true)
             .build());

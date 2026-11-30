@@ -1,6 +1,7 @@
 package com.useceleris.client.live;
 
 import static com.useceleris.client.live.LiveSupport.DELIVERY_TIMEOUT;
+import static com.useceleris.client.live.LiveSupport.appId;
 import static com.useceleris.client.live.LiveSupport.await;
 import static com.useceleris.client.live.LiveSupport.claims;
 import static com.useceleris.client.live.LiveSupport.collect;
@@ -51,7 +52,9 @@ final class OptionsLiveTest {
       Claims tokenClaims)
       throws InterruptedException {
     ClientOptions.Builder builder =
-        ClientOptions.builder(signing(tokenClaims)).baseUrl(baseUrl).allowInsecureLoopback(true);
+        ClientOptions.builder(appId(), signing(tokenClaims))
+            .baseUrl(baseUrl)
+            .allowInsecureLoopback(true);
     Channel channel = live.channel(CelerisClient.create(options.apply(builder).build()), reference);
     await(channel.connect(), "connecting " + reference);
 

@@ -67,6 +67,7 @@ final class ExamplesLiveTest {
     environment.put(
         "CELERIS_CREDENTIAL_URL",
         "http://127.0.0.1:" + endpoint.getAddress().getPort() + "/credentials");
+    environment.put("CELERIS_APP_ID", LiveSupport.appId());
     environment.put("CELERIS_SESSION", SESSION);
     environment.put("CELERIS_WS_URL", websocketUrl());
 

@@ -30,7 +30,7 @@ class ReviewFindingsTest {
       DoubleSupplier random,
       List<FakeWebSocket> sockets) {
     return new CelerisClient(
-        ClientOptions.builder(provider).baseUrl("wss://example.test/").build(),
+        ClientOptions.builder(TestRuntime.APP_ID, provider).baseUrl("wss://example.test/").build(),
         (url, timeout, listener) -> {
           FakeWebSocket socket = new FakeWebSocket(url, listener, runtime.executor);
           sockets.add(socket);

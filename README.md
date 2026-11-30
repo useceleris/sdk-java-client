@@ -14,12 +14,12 @@ A `Channel` is one WebSocket connection; another `Channel`, even for the same re
 <dependency>
   <groupId>com.useceleris</groupId>
   <artifactId>celeris-client</artifactId>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
 </dependency>
 ```
 
 ```kotlin
-implementation("com.useceleris:celeris-client:0.1.0")
+implementation("com.useceleris:celeris-client:1.0.0")
 ```
 
 Java 17 or newer, module `com.useceleris.client`. The WebSocket is the JDK's own `java.net.http` client, so there are no runtime dependencies, and Android, which lacks it, is not supported.
@@ -111,7 +111,7 @@ States run `idle` → `connecting` → `connected`; then `reconnecting` and back
 
 `close()` is terminal and idempotent. It flushes publishes already handed to the socket, fails waiting publishes and presence queries with `CANCELLED`, and returns within about five seconds even when the server does not answer; `closeAsync()` does the same without blocking.
 
-A channel reference is 1 to 255 ASCII letters, digits, `-` or `_`. Segment ids and message ids are non-empty text without CR, LF or unpaired surrogates.
+A channel reference is 1 to 128 ASCII letters, digits, `-` or `_`. Segment ids and message ids are non-empty text without CR, LF or unpaired surrogates.
 
 ## Messages
 

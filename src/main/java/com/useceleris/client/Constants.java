@@ -106,7 +106,7 @@ final class Constants {
   static final int MAXIMUM_PORT = 65_535;
 
   // The longest channel reference the server accepts.
-  static final int MAXIMUM_CHANNEL_REFERENCE_LENGTH = 255;
+  static final int MAXIMUM_CHANNEL_REFERENCE_LENGTH = 128;
 
   // Client commands. A presence query error names PRES_LIST as its sub type (QUERY-01).
   static final String SUBSCRIBE_COMMAND = "SUB";

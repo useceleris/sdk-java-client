@@ -74,7 +74,7 @@ public final class CelerisClient {
    * Returns a handle for the channel with the given reference. It does no network work; each call
    * returns a new channel with its own connection.
    *
-   * @param reference 1 to 255 ASCII letters, digits, hyphens or underscores
+   * @param reference 1 to 128 ASCII letters, digits, hyphens or underscores
    * @return the channel
    * @throws CelerisException with {@link ErrorCode#CONFIGURATION} for an invalid reference
    */

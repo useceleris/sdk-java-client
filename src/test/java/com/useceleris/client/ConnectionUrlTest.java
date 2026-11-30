@@ -163,7 +163,7 @@ class ConnectionUrlTest {
 
   @Test
   void keepsAMaximumLengthChannelReference() {
-    String reference = "a".repeat(255);
+    String reference = "a".repeat(128);
     URI url =
         ConnectionUrl.credentialUrl(
             ConnectionUrl.validateBaseUrl("wss://example.test", false),

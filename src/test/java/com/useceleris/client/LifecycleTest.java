@@ -390,7 +390,7 @@ class LifecycleTest {
                 "bad ref!",
                 "Invalid channel reference. Must contain only ASCII letters, digits, hyphens (-) or"
                     + " underscores (_)."),
-            List.of("a".repeat(256), "Invalid channel reference. Must be at most 255 characters."),
+            List.of("a".repeat(129), "Invalid channel reference. Must be at most 128 characters."),
             List.of(
                 "room/../../other-secret",
                 "Invalid channel reference. Must contain only ASCII letters, digits, hyphens (-) or"
@@ -403,7 +403,7 @@ class LifecycleTest {
       assertEquals(test.get(1), failure.getMessage());
     }
 
-    client.channel("a".repeat(255));
+    client.channel("a".repeat(128));
   } // end method channelReferencesAreValidated
 
   @Test

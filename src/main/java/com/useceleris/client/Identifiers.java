@@ -50,7 +50,7 @@ final class Identifiers {
     List<String> rules = new ArrayList<>();
 
     if (reference.length() > Constants.MAXIMUM_CHANNEL_REFERENCE_LENGTH) {
-      rules.add("Must be at most 255 characters");
+      rules.add("Must be at most 128 characters");
     }
 
     for (int index = 0; index < reference.length(); index++) {

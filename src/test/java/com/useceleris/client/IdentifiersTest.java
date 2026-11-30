@@ -21,7 +21,7 @@ class IdentifiersTest {
 
   private static final String SURROGATE = "Must not contain unpaired UTF-16 surrogates";
 
-  private static final String TOO_LONG = "Must be at most 255 characters";
+  private static final String TOO_LONG = "Must be at most 128 characters";
 
   private static final String CHARACTERS =
       "Must contain only ASCII letters, digits, hyphens (-) or underscores (_)";
@@ -87,7 +87,7 @@ class IdentifiersTest {
   @Test
   void acceptsChannelReferencesOfAsciiLettersDigitsHyphensAndUnderscores() {
     assertEquals(List.of(), Identifiers.channelReferenceRules("room-1_A"));
-    assertEquals(List.of(), Identifiers.channelReferenceRules("x".repeat(255)));
+    assertEquals(List.of(), Identifiers.channelReferenceRules("x".repeat(128)));
     assertEquals(List.of(), Identifiers.channelReferenceRules("-"));
     assertEquals(List.of(), Identifiers.channelReferenceRules("_"));
   } // end method acceptsChannelReferencesOfAsciiLettersDigitsHyphensAndUnderscores
@@ -95,7 +95,7 @@ class IdentifiersTest {
   @Test
   void rejectsInvalidChannelReferences() {
     assertEquals(List.of(EMPTY), Identifiers.channelReferenceRules(""));
-    assertEquals(List.of(TOO_LONG), Identifiers.channelReferenceRules("x".repeat(256)));
+    assertEquals(List.of(TOO_LONG), Identifiers.channelReferenceRules("x".repeat(129)));
 
     for (String reference : List.of("x:y", "a\n", "é", "a b", "a/b", "a.b", "a%2F", "😀")) {
       assertEquals(List.of(CHARACTERS), Identifiers.channelReferenceRules(reference), reference);

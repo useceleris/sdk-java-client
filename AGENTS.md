@@ -14,3 +14,9 @@ The protocol contract and the decisions behind this API live in the private `cel
 - Protocol code expresses bytes directly (`'*'`, `'\n'`), keeps the decoder's cursor and bounds in `MessageDecoder`, dispatches markers with `switch`, and names diagnostic positions `fieldStartOffset`. Protocol errors carry fixed reasons, code-authored field names and zero-based offsets, never received values.
 - Reject ill-formed text (unpaired UTF-16 surrogates) before encoding; never normalize valid Unicode.
 - Run `./mvnw spotless:apply`, then `./mvnw verify`, before completion and report the actual result. `verify` runs the formatter (google-java-format), the linters (Error Prone, NullAway, on Java 21 and newer) and `LayoutTest`, which enforces the blank line after every block and the end-of-block markers (see CONVENTIONS.md), along with the tests. `./mvnw verify -Plive` needs the `.env` stack and never runs by default.
+
+## Agent models
+
+- Claude Fable 5.2 is responsible for a feature: it plans, makes the decisions, reviews the work of the other agents and judges the result.
+- Claude Opus 5.5 and Claude Sonnet 5.5 do the exploration and the implementation that Fable 5.2 gives them.
+- If Fable 5.2 is not available, Claude Opus 5.5 takes its role.

@@ -5,7 +5,6 @@ import java.net.http.HttpTimeoutException;
 import java.net.http.WebSocket;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -114,20 +113,7 @@ public final class Channel implements AutoCloseable {
   final ListenerSet<Consumer<RuntimeException>> errorListeners = new ListenerSet<>();
   final ListenerSet<MessageListener> channelMessageListeners = new ListenerSet<>();
 
-  /**
-   * An event, queued under the lock at the moment of the change that causes it. Its turn comes on
-   * the one thread delivering the queue, which prepares it under the lock, taking the listener
-   * snapshot then, and runs the returned delivery without the lock.
-   */
-  private interface Event {
-    Runnable prepare();
-  } // end interface Event
-
-  @GuardedBy("lock")
-  private final ArrayDeque<Event> events = new ArrayDeque<>();
-
-  @GuardedBy("lock")
-  private boolean draining;
+  private final EventDispatcher dispatcher;
 
   Channel(CelerisClient client, String reference) {
     this.client = client;
@@ -138,6 +124,7 @@ public final class Channel implements AutoCloseable {
     this.publishQueueSize = client.publishQueueSize;
     this.deduplication = new DeduplicationWindow(client.deduplicationWindowSize);
     this.queue = new CommandQueue(this);
+    this.dispatcher = new EventDispatcher(lock, executor, errorListeners);
   } // end constructor Channel
 
   /**
@@ -854,7 +841,7 @@ public final class Channel implements AutoCloseable {
 
       List<ServerMessage> entries = new ArrayList<>();
       flatten(message, entries);
-      events.add(routeEvent(receiving, entries, 0));
+      dispatcher.enqueue(routeEvent(receiving, entries, 0));
     } finally {
       lock.unlock();
     }
@@ -878,7 +865,8 @@ public final class Channel implements AutoCloseable {
    * routed while a listener runs, and the next transport message is requested only once every
    * entry's listeners have run.
    */
-  private Event routeEvent(Connection receiving, List<ServerMessage> entries, int index) {
+  private EventDispatcher.Event routeEvent(
+      Connection receiving, List<ServerMessage> entries, int index) {
     return () -> {
       if (connection != receiving) {
         return Channel::doNothing;
@@ -889,9 +877,9 @@ public final class Channel implements AutoCloseable {
       }
 
       routeEntry(entries.get(index));
-      events.add(
+      dispatcher.enqueue(
           () -> {
-            events.add(routeEvent(receiving, entries, index + 1));
+            dispatcher.enqueue(routeEvent(receiving, entries, index + 1));
 
             return Channel::doNothing;
           });
@@ -1355,69 +1343,10 @@ public final class Channel implements AutoCloseable {
     }
   } // end method addPresenceListener
 
-  /** Delivers one event to one listener; last marks the snapshot's final listener. */
-  private interface Invoker<L> {
-    void invoke(L listener, boolean last);
-  } // end interface Invoker
-
-  /**
-   * Queues delivery of one event to the listeners registered when its turn comes. The caller holds
-   * the lock. A listener that throws is reported through the error listeners; an error listener
-   * that throws is not, since that would report into the delivery that failed.
-   */
   @GuardedBy("lock")
-  private <L> void queueEvent(ListenerSet<L> set, Invoker<L> invoker) {
-    events.add(eventFor(set, invoker));
+  private <L> void queueEvent(ListenerSet<L> set, EventDispatcher.Invoker<L> invoker) {
+    dispatcher.queueEvent(set, invoker);
   } // end method queueEvent
-
-  private <L> Event eventFor(ListenerSet<L> set, Invoker<L> invoker) {
-    boolean reportFailures = set != errorListeners;
-
-    return () -> {
-      List<ListenerSet.Entry<L>> entries = set.snapshot();
-
-      return () -> deliverEntries(entries, invoker, reportFailures);
-    };
-  } // end method eventFor
-
-  private <L> void deliverEntries(
-      List<ListenerSet.Entry<L>> entries, Invoker<L> invoker, boolean reportFailures) {
-    for (int index = 0; index < entries.size(); index++) {
-      ListenerSet.Entry<L> entry = entries.get(index);
-
-      if (entry.removed) {
-        continue;
-      }
-
-      boolean last = index == entries.size() - 1;
-
-      try {
-        invoker.invoke(entry.listener, last);
-      } catch (VirtualMachineError failure) {
-        throw failure;
-      } catch (Throwable failure) {
-        if (reportFailures) {
-          reportListenerFailure();
-        }
-      }
-    }
-  } // end method deliverEntries
-
-  /** Reports a listener that threw, ahead of events already queued. */
-  private void reportListenerFailure() {
-    CelerisException failure =
-        new CelerisException(
-            ErrorCode.TRANSPORT,
-            "A listener callback threw; the channel caught the error and kept running.");
-
-    lock.lock();
-
-    try {
-      events.addFirst(eventFor(errorListeners, (listener, last) -> listener.accept(failure)));
-    } finally {
-      lock.unlock();
-    }
-  } // end method reportListenerFailure
 
   @GuardedBy("lock")
   private void queueStateChange(ChannelState changed) {
@@ -1432,56 +1361,8 @@ public final class Channel implements AutoCloseable {
 
   /** Starts delivering queued events unless a thread is already delivering them. */
   void dispatch() {
-    lock.lock();
-
-    try {
-      if (draining || events.isEmpty()) {
-        return;
-      }
-
-      draining = true;
-    } finally {
-      lock.unlock();
-    }
-
-    executor.execute(this::drain);
+    dispatcher.dispatch();
   } // end method dispatch
-
-  private void drain() {
-    lock.lock();
-
-    try {
-      while (true) {
-        Event event = events.poll();
-
-        if (event == null) {
-          draining = false;
-
-          return;
-        }
-
-        Runnable delivery = event.prepare();
-        lock.unlock();
-
-        try {
-          delivery.run();
-        } finally {
-          lock.lock();
-        }
-      }
-    } catch (Throwable failure) {
-      draining = false;
-
-      if (!events.isEmpty()) {
-        draining = true;
-        executor.execute(this::drain);
-      }
-
-      throw failure;
-    } finally {
-      lock.unlock();
-    }
-  } // end method drain
 
   /** Runs action under the lock, then delivers events and starts the writer. */
   void withLock(Runnable action) {

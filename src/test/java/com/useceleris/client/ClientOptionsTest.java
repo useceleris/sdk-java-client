@@ -142,9 +142,7 @@ class ClientOptionsTest {
     assertEquals("Invalid client options. appId: Required.", refusalOfAppId(null));
 
     for (String refused :
-        new String[] {
-          "a.b", "a-b", "a/b", "a b", "a\u00e9", "識", "a\n", "a@", "a[", "a`", "a{"
-        }) {
+        new String[] {"a.b", "a-b", "a/b", "a b", "a\u00e9", "識", "a\n", "a@", "a[", "a`", "a{"}) {
       assertEquals(
           "Invalid client options. appId: Must contain only ASCII letters, digits or underscores"
               + " (_).",

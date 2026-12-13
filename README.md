@@ -14,12 +14,12 @@ A `Channel` is one WebSocket connection; another `Channel`, even for the same re
 <dependency>
   <groupId>com.useceleris</groupId>
   <artifactId>celeris-client</artifactId>
-  <version>2.0.0</version>
+  <version>[2.0.0,3)</version>
 </dependency>
 ```
 
 ```kotlin
-implementation("com.useceleris:celeris-client:2.0.0")
+implementation("com.useceleris:celeris-client:2.+")
 ```
 
 Java 17 or newer, module `com.useceleris.client`. The WebSocket is the JDK's own `java.net.http` client, so there are no runtime dependencies, and Android, which lacks it, is not supported.

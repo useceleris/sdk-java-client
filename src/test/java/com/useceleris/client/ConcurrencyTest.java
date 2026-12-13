@@ -661,10 +661,19 @@ class ConcurrencyTest {
           ThreadedRuntime runtime = new ThreadedRuntime(Duration.ofSeconds(10));
           Channel channel = runtime.connectedChannel();
           Queue<Thread> threads = new ConcurrentLinkedQueue<>();
-          channel.events().onStateChange(state -> threads.add(Thread.currentThread()));
+          Queue<ChannelState> states = new ConcurrentLinkedQueue<>();
+          channel
+              .events()
+              .onStateChange(
+                  state -> {
+                    threads.add(Thread.currentThread());
+                    states.add(state);
+                  });
 
           channel.closeAsync().get(BOUND.toMillis(), TimeUnit.MILLISECONDS);
-          awaitCondition("the closing and closed states", () -> threads.size() == 2);
+          // An event takes its listener snapshot when it is delivered, so the connected state can
+          // still reach this listener before closing and closed.
+          awaitCondition("the closed state", () -> states.contains(ChannelState.CLOSED));
 
           for (Thread thread : threads) {
             assertTrue(thread.isDaemon(), thread.getName());

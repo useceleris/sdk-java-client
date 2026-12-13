@@ -86,23 +86,13 @@ After the workflow reports a validated deployment:
 1. Inspect the deployment in Central Portal and click **Publish**.
 2. Wait for its status to become **Published** and confirm that version is
    available from Maven Central.
-3. Before changing `main` to the next snapshot version, tag the
-   exact commit that the release run used:
-
-   ```sh
-   git switch main
-   git pull --ff-only
-   git status --short
-   git tag -s v1.0.1 -m "v1.0.1"
-   git push origin v1.0.1
-   ```
-
-   Use `git tag -a` instead when signed Git tags are not configured. The tag
-   is the audit record that connects the immutable published Maven artifact to
-   its exact source commit.
-
-4. Create the GitHub Release for `v1.0.1`.
-5. Start the next development version on `main`:
+3. Run the **Tag** workflow on `main`. In the commit field, type the commit that
+   the release run used, or leave it empty when that commit is still the tip
+   of `main`. The workflow checks that the commit is on `main` and that Maven
+   Central serves its version. Then it makes the tag `vX.Y.Z` on that commit
+   and the GitHub release. The tag connects the published artifact to its
+   source commit.
+4. Start the next development version on `main`:
 
    ```sh
    make version VERSION=1.0.2-SNAPSHOT

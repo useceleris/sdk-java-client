@@ -211,6 +211,7 @@ class LifecycleTest {
     CelerisClient client =
         new CelerisClient(
             ClientOptions.builder(
+                    TestRuntime.APP_ID,
                     request -> {
                       throw new IllegalStateException("synthetic-secret");
                     })
@@ -234,7 +235,9 @@ class LifecycleTest {
     TestRuntime runtime = new TestRuntime();
     CelerisClient client =
         new CelerisClient(
-            ClientOptions.builder(request -> null).baseUrl("wss://example.test/").build(),
+            ClientOptions.builder(TestRuntime.APP_ID, request -> null)
+                .baseUrl("wss://example.test/")
+                .build(),
             (url, timeout, listener) -> new CompletableFuture<>(),
             runtime.timers,
             runtime.executor,
@@ -282,7 +285,7 @@ class LifecycleTest {
         List.of(new CredentialRequest("room-1", false, Optional.empty(), Optional.empty())),
         runtime.credentialRequests);
     assertEquals(
-        "wss://example.test/channel/room-1?payload=payload-1&signature=signature-1",
+        "wss://example.test/channel/app_test.room-1?payload=payload-1&signature=signature-1",
         runtime.socket().url.toString());
   } // end method initialCredentialRequestCarriesNoOutage
 
@@ -390,7 +393,7 @@ class LifecycleTest {
                 "bad ref!",
                 "Invalid channel reference. Must contain only ASCII letters, digits, hyphens (-) or"
                     + " underscores (_)."),
-            List.of("a".repeat(256), "Invalid channel reference. Must be at most 255 characters."),
+            List.of("a".repeat(129), "Invalid channel reference. Must be at most 128 characters."),
             List.of(
                 "room/../../other-secret",
                 "Invalid channel reference. Must contain only ASCII letters, digits, hyphens (-) or"
@@ -403,7 +406,7 @@ class LifecycleTest {
       assertEquals(test.get(1), failure.getMessage());
     }
 
-    client.channel("a".repeat(255));
+    client.channel("a".repeat(128));
   } // end method channelReferencesAreValidated
 
   @Test
@@ -443,7 +446,7 @@ class LifecycleTest {
   private static CelerisClient client(
       TestRuntime runtime, CredentialProvider provider, Dialer dialer) {
     return new CelerisClient(
-        ClientOptions.builder(provider).baseUrl("wss://example.test/").build(),
+        ClientOptions.builder(TestRuntime.APP_ID, provider).baseUrl("wss://example.test/").build(),
         dialer,
         runtime.timers,
         runtime.executor,

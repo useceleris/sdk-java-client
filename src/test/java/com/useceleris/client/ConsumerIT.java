@@ -30,7 +30,7 @@ class ConsumerIT {
       public final class Main {
         public static void main(String[] arguments) {
           CelerisClient client =
-              CelerisClient.create(ClientOptions.builder(request -> new CompletableFuture<>()).build());
+              CelerisClient.create(ClientOptions.builder("app_0123", request -> new CompletableFuture<>()).build());
           System.out.println(client.channel("room-1").segment("chat").segmentId() + " ok");
         }
       }

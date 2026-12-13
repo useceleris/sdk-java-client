@@ -29,7 +29,7 @@ class ArtifactIT {
           "java/security/MessageDigest",
           "MessageDigest",
           "Hmac",
-          "SHA512",
+          "SHA256",
           "com/useceleris/server",
           "com.useceleris.server",
           "signingSecret");

@@ -49,10 +49,10 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 
 /**
  * Support for the live suites, which run against the realtime stack named by CELERIS_WS_URL with
- * the application credentials CELERIS_CLIENT_ID and CELERIS_SIGNING_SECRET. Real environment
- * variables take precedence over the repository's gitignored .env. The optional CELERIS_WS_URL_PEER
- * names a gateway that routes to a different node, for the cross-node suite's second connection;
- * without it that suite skips.
+ * the app id CELERIS_APP_ID and the application credentials CELERIS_CLIENT_ID and
+ * CELERIS_SIGNING_SECRET. Real environment variables take precedence over the repository's
+ * gitignored .env. The optional CELERIS_WS_URL_PEER names a gateway that routes to a different
+ * node, for the cross-node suite's second connection; without it that suite skips.
  *
  * <p>Each suite registers one instance per test with {@code @RegisterExtension}. Before each test
  * it fails the test, never skips it, when the stack is unconfigured or unreachable; after each test
@@ -80,7 +80,7 @@ final class LiveSupport implements BeforeEachCallback, AfterEachCallback {
   private static final int PROBE_TIMEOUT_MILLISECONDS = 5_000;
 
   private static final List<String> REQUIRED_VARIABLES =
-      List.of("CELERIS_WS_URL", "CELERIS_CLIENT_ID", "CELERIS_SIGNING_SECRET");
+      List.of("CELERIS_WS_URL", "CELERIS_APP_ID", "CELERIS_CLIENT_ID", "CELERIS_SIGNING_SECRET");
 
   private static final Map<String, String> DOT_ENVIRONMENT =
       readEnvironmentFile(Path.of(System.getProperty("basedir", ""), ".env").toAbsolutePath());
@@ -156,6 +156,10 @@ final class LiveSupport implements BeforeEachCallback, AfterEachCallback {
     return variable("CELERIS_WS_URL_PEER");
   } // end method peerWebsocketUrl
 
+  static String appId() {
+    return variable("CELERIS_APP_ID");
+  } // end method appId
+
   static String clientId() {
     return variable("CELERIS_CLIENT_ID");
   } // end method clientId
@@ -179,8 +183,8 @@ final class LiveSupport implements BeforeEachCallback, AfterEachCallback {
     for (String name : REQUIRED_VARIABLES) {
       if (variable(name).isEmpty()) {
         return name
-            + " is not set. Put CELERIS_WS_URL, CELERIS_CLIENT_ID and CELERIS_SIGNING_SECRET in"
-            + " the repository's .env (gitignored) or the environment.";
+            + " is not set. Put CELERIS_WS_URL, CELERIS_APP_ID, CELERIS_CLIENT_ID and"
+            + " CELERIS_SIGNING_SECRET in the repository's .env (gitignored) or the environment.";
       }
     }
 
@@ -366,11 +370,11 @@ final class LiveSupport implements BeforeEachCallback, AfterEachCallback {
     String digest;
 
     try {
-      Mac hmac = Mac.getInstance("HmacSHA512");
-      hmac.init(new SecretKeySpec(signingSecret.getBytes(UTF_8), "HmacSHA512"));
+      Mac hmac = Mac.getInstance("HmacSHA256");
+      hmac.init(new SecretKeySpec(signingSecret.getBytes(UTF_8), "HmacSHA256"));
       digest = HexFormat.of().formatHex(hmac.doFinal(payload.getBytes(UTF_8)));
     } catch (GeneralSecurityException failure) {
-      throw new IllegalStateException("HMAC-SHA512 is unavailable", failure);
+      throw new IllegalStateException("HMAC-SHA256 is unavailable", failure);
     }
 
     String signature =
@@ -388,7 +392,7 @@ final class LiveSupport implements BeforeEachCallback, AfterEachCallback {
 
   static CelerisClient client(String baseUrl, CredentialProvider credentialProvider) {
     return CelerisClient.create(
-        ClientOptions.builder(credentialProvider)
+        ClientOptions.builder(appId(), credentialProvider)
             .baseUrl(baseUrl)
             .allowInsecureLoopback(true)
             .build());

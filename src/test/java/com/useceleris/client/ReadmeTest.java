@@ -48,6 +48,7 @@ class ReadmeTest {
 
   private static final String FIELDS =
       """
+        String appId;
         CredentialProvider credentialProvider;
         CelerisClient client;
         Channel channel;

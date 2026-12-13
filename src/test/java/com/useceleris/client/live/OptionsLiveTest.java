@@ -1,6 +1,7 @@
 package com.useceleris.client.live;
 
 import static com.useceleris.client.live.LiveSupport.DELIVERY_TIMEOUT;
+import static com.useceleris.client.live.LiveSupport.appId;
 import static com.useceleris.client.live.LiveSupport.await;
 import static com.useceleris.client.live.LiveSupport.claims;
 import static com.useceleris.client.live.LiveSupport.collect;
@@ -51,7 +52,9 @@ final class OptionsLiveTest {
       Claims tokenClaims)
       throws InterruptedException {
     ClientOptions.Builder builder =
-        ClientOptions.builder(signing(tokenClaims)).baseUrl(baseUrl).allowInsecureLoopback(true);
+        ClientOptions.builder(appId(), signing(tokenClaims))
+            .baseUrl(baseUrl)
+            .allowInsecureLoopback(true);
     Channel channel = live.channel(CelerisClient.create(options.apply(builder).build()), reference);
     await(channel.connect(), "connecting " + reference);
 
@@ -60,12 +63,16 @@ final class OptionsLiveTest {
 
   @Test
   void timesOutAPresenceQueryAtAOneMillisecondPresenceTimeoutAndStaysConnected() throws Exception {
+    DroppingProxy proxy = live.closeAfterTest(DroppingProxy.start(websocketUrl()));
     Channel channel =
         openWith(
             uniqueChannelReference("option-presence"),
-            websocketUrl(),
+            proxy.url(),
             builder -> builder.presenceQueryTimeout(Duration.ofMillis(1)),
             claims());
+
+    // A local server can answer in less than 1 ms, so the query does not reach it.
+    proxy.blackholeOpenConnections();
 
     Throwable failure = failureOf(channel.segment("room").presenceList(1, 10), "presence query");
 

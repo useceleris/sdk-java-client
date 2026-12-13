@@ -21,6 +21,7 @@ import com.useceleris.client.CelerisClient;
 import com.useceleris.client.CelerisException;
 import com.useceleris.client.Channel;
 import com.useceleris.client.ChannelState;
+import com.useceleris.client.ClientOptions;
 import com.useceleris.client.CredentialRequest;
 import com.useceleris.client.Credentials;
 import com.useceleris.client.ErrorCode;
@@ -100,6 +101,26 @@ final class AuthenticationLiveTest {
     assertFalse(refused.getMessage().contains(credentials.signature()), "the error leaks them");
     assertFalse(refused.getMessage().contains(credentials.payload()), "the error leaks them");
   } // end method reportsRefusedCredentialsAsTransportFailures
+
+  @Test
+  void reportsAnAppIdOfAnotherAppAsATransportFailure() throws Exception {
+    Credentials credentials = sign(claims());
+    CelerisClient client =
+        CelerisClient.create(
+            ClientOptions.builder(
+                    "app_00000000000000000000000000000000",
+                    request -> CompletableFuture.completedFuture(credentials))
+                .baseUrl(websocketUrl())
+                .allowInsecureLoopback(true)
+                .build());
+    Channel channel = live.channel(client, uniqueChannelReference("other-app"));
+
+    Throwable failure = failureOf(channel.connect(), "connecting with the app id of another app");
+
+    CelerisException refused = assertInstanceOf(CelerisException.class, failure);
+    assertEquals(ErrorCode.TRANSPORT, refused.code());
+    assertEquals(ChannelState.FAILED, channel.state());
+  } // end method reportsAnAppIdOfAnotherAppAsATransportFailure
 
   @Test
   void acceptsATimestampInsideTheSixtySecondWindow() throws Exception {

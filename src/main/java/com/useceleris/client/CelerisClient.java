@@ -14,11 +14,13 @@ import java.util.function.DoubleSupplier;
  * is safe for concurrent use; create one per application.
  *
  * <pre>{@code
- * CelerisClient client = CelerisClient.create(ClientOptions.builder(credentialProvider).build());
+ * ClientOptions options = ClientOptions.builder(appId, credentialProvider).build();
+ * CelerisClient client = CelerisClient.create(options);
  * Channel channel = client.channel("room-42");
  * }</pre>
  */
 public final class CelerisClient {
+  final String appId;
   final CredentialProvider credentialProvider;
   final URI baseUrl;
   final Duration connectTimeout;
@@ -38,6 +40,7 @@ public final class CelerisClient {
       Timers timers,
       Executor executor,
       DoubleSupplier random) {
+    this.appId = options.appId;
     this.credentialProvider = options.credentialProvider;
     this.baseUrl = options.baseUrl;
     this.connectTimeout = options.connectTimeout;
@@ -74,7 +77,7 @@ public final class CelerisClient {
    * Returns a handle for the channel with the given reference. It does no network work; each call
    * returns a new channel with its own connection.
    *
-   * @param reference 1 to 255 ASCII letters, digits, hyphens or underscores
+   * @param reference 1 to 128 ASCII letters, digits, hyphens or underscores
    * @return the channel
    * @throws CelerisException with {@link ErrorCode#CONFIGURATION} for an invalid reference
    */

@@ -1,6 +1,7 @@
 package com.useceleris.client.live;
 
 import static com.useceleris.client.live.LiveSupport.DELIVERY_TIMEOUT;
+import static com.useceleris.client.live.LiveSupport.appId;
 import static com.useceleris.client.live.LiveSupport.await;
 import static com.useceleris.client.live.LiveSupport.claims;
 import static com.useceleris.client.live.LiveSupport.client;
@@ -68,6 +69,7 @@ final class LifecycleLiveTest {
     Recorder<CredentialRequest> requests = new Recorder<>();
     ClientOptions.Builder builder =
         ClientOptions.builder(
+                appId(),
                 request -> {
                   requests.accept(request);
 
@@ -124,7 +126,8 @@ final class LifecycleLiveTest {
   void timesOutAtAOneMillisecondConnectTimeoutAgainstTheRealServer() throws Exception {
     CelerisClient client =
         CelerisClient.create(
-            ClientOptions.builder(request -> CompletableFuture.completedFuture(sign(claims())))
+            ClientOptions.builder(
+                    appId(), request -> CompletableFuture.completedFuture(sign(claims())))
                 .baseUrl(websocketUrl())
                 .allowInsecureLoopback(true)
                 .connectTimeout(Duration.ofMillis(1))

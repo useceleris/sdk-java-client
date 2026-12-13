@@ -59,7 +59,7 @@ class PackageTest {
           "class ClientOptions$Builder: ClientOptions$Builder presenceQueryTimeout(Duration)",
           "class ClientOptions$Builder: ClientOptions$Builder publishQueueSize(int)",
           "class ClientOptions$Builder: ClientOptions$Builder reconnectTimeout(Duration)",
-          "class ClientOptions: ClientOptions$Builder builder(CredentialProvider)",
+          "class ClientOptions: ClientOptions$Builder builder(String,CredentialProvider)",
           "class PayloadCodec",
           "class PayloadCodec: Object readPayload(byte[])",
           "class PayloadCodec: PayloadCodec of(Function,Function)",
@@ -242,7 +242,8 @@ class PackageTest {
     }
 
     CelerisClient.create(
-            ClientOptions.builder(request -> new java.util.concurrent.CompletableFuture<>())
+            ClientOptions.builder(
+                    TestRuntime.APP_ID, request -> new java.util.concurrent.CompletableFuture<>())
                 .build())
         .channel("room-1")
         .segment("chat");

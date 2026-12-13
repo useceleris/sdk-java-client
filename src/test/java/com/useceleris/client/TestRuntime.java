@@ -53,6 +53,8 @@ final class TestRuntime {
   // Runs on every socket as it opens, before the channel reads anything from it.
   Consumer<FakeWebSocket> onOpen = socket -> {};
 
+  static final String APP_ID = "app_test";
+
   final CelerisClient client;
 
   TestRuntime() {
@@ -61,7 +63,7 @@ final class TestRuntime {
 
   TestRuntime(Consumer<ClientOptions.Builder> configure) {
     ClientOptions.Builder builder =
-        ClientOptions.builder(this::provide).baseUrl("wss://example.test/");
+        ClientOptions.builder(APP_ID, this::provide).baseUrl("wss://example.test/");
     configure.accept(builder);
     client = new CelerisClient(builder.build(), this::dial, timers, executor, () -> random);
   } // end constructor TestRuntime

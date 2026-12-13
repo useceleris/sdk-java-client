@@ -26,9 +26,9 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>A trusted server signs credentials; this client fetches them from your credential endpoint and
  * never sees a signing secret. The endpoint must grant the user read and write on the "chat"
- * segment of any "quickstart-" channel. Run it with CELERIS_CREDENTIAL_URL pointing at that
- * endpoint, CELERIS_SESSION holding the user's bearer token, and CELERIS_WS_URL at a local ws://
- * stack.
+ * segment of any "quickstart-" channel. Run it with CELERIS_APP_ID holding the app id,
+ * CELERIS_CREDENTIAL_URL pointing at that endpoint, CELERIS_SESSION holding the user's bearer
+ * token, and CELERIS_WS_URL at a local ws:// stack.
  */
 public final class Quickstart {
   private static final ObjectMapper MAPPER = JsonMapper.builder().build();
@@ -68,7 +68,7 @@ public final class Quickstart {
   public static void main(String[] arguments) throws InterruptedException {
     CelerisClient client =
         CelerisClient.create(
-            ClientOptions.builder(Quickstart::fetchCredentials)
+            ClientOptions.builder(System.getenv("CELERIS_APP_ID"), Quickstart::fetchCredentials)
                 .baseUrl(System.getenv("CELERIS_WS_URL"))
                 // A local ws:// stack; production uses the built-in wss:// endpoint.
                 .allowInsecureLoopback(true)

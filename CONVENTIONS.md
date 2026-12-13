@@ -39,5 +39,5 @@ Every method, constructor and named type whose body spans lines ends with a mark
 ## Checks
 
 - `./mvnw verify` runs everything, and CI repeats it on Java 17, 21 and 25: compilation with every lint as an error; the linters Error Prone and NullAway and the formatter google-java-format on Java 21 and newer; the layout rules (`LayoutTest`); the unit and transport suites; the package checks (pinned surface, no signing facility reachable, nothing printed, every Java block in the README compiled by `ReadmeTest`); and checks of the built jar.
-- `./mvnw verify -Plive` runs the acceptance suites against a real Celeris stack, reading `CELERIS_WS_URL`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment.
+- `./mvnw verify -Plive` runs the acceptance suites against a real Celeris stack, reading `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment.
 - `./mvnw -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage` runs mutation testing.

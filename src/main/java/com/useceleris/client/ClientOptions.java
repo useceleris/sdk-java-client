@@ -6,13 +6,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Configures a {@link CelerisClient}. Only the credential provider is required.
+ * Configures a {@link CelerisClient}. Only the app id and the credential provider are required.
  *
  * <pre>{@code
- * ClientOptions options = ClientOptions.builder(credentialProvider).build();
+ * ClientOptions options = ClientOptions.builder(appId, credentialProvider).build();
  * }</pre>
  */
 public final class ClientOptions {
+  final String appId;
   final CredentialProvider credentialProvider;
   final URI baseUrl;
   final Duration connectTimeout;
@@ -23,6 +24,7 @@ public final class ClientOptions {
   final int maximumReconnectAttempts;
 
   private ClientOptions(Builder builder, URI baseUrl) {
+    this.appId = builder.appId;
     this.credentialProvider = builder.credentialProvider;
     this.baseUrl = baseUrl;
     this.connectTimeout = builder.connectTimeout;
@@ -35,17 +37,20 @@ public final class ClientOptions {
   } // end constructor ClientOptions
 
   /**
-   * Starts options with the credential provider.
+   * Starts options with the app id and the credential provider.
    *
+   * @param appId the public id of the app, the same for all its API keys: ASCII letters, digits or
+   *     underscores
    * @param credentialProvider fetches fresh credentials for every connection attempt
    * @return a builder
    */
-  public static Builder builder(CredentialProvider credentialProvider) {
-    return new Builder(credentialProvider);
+  public static Builder builder(String appId, CredentialProvider credentialProvider) {
+    return new Builder(appId, credentialProvider);
   } // end method builder
 
   /** Builds {@link ClientOptions}. */
   public static final class Builder {
+    private final String appId;
     private final CredentialProvider credentialProvider;
     private String baseUrl = Constants.DEFAULT_BASE_URL;
     private boolean allowInsecureLoopback;
@@ -56,7 +61,8 @@ public final class ClientOptions {
     private int deduplicationWindowSize = Constants.DEDUPLICATION_WINDOW_SIZE;
     private int maximumReconnectAttempts = Constants.DEFAULT_MAXIMUM_RECONNECT_ATTEMPTS;
 
-    private Builder(CredentialProvider credentialProvider) {
+    private Builder(String appId, CredentialProvider credentialProvider) {
+      this.appId = appId;
       this.credentialProvider = credentialProvider;
     } // end constructor Builder
 
@@ -167,13 +173,23 @@ public final class ClientOptions {
      * Validates and builds the options.
      *
      * @return the options
-     * @throws CelerisException with {@link ErrorCode#CONFIGURATION} for a missing provider, a
-     *     timeout under a millisecond or over 15 minutes, a queue or window size under 1, a maximum
-     *     of reconnect attempts outside 1 to 100, or a base URL that is not wss://, or ws:// for a
-     *     loopback host when allowed
+     * @throws CelerisException with {@link ErrorCode#CONFIGURATION} for a missing or invalid app
+     *     id, a missing provider, a timeout under a millisecond or over 15 minutes, a queue or
+     *     window size under 1, a maximum of reconnect attempts outside 1 to 100, or a base URL that
+     *     is not wss://, or ws:// for a loopback host when allowed
      */
     public ClientOptions build() {
       List<String> failures = new ArrayList<>();
+
+      if (appId == null) {
+        failures.add(Identifiers.failure("appId", "Required"));
+      } else if (appId.isEmpty()) {
+        failures.add(Identifiers.failure("appId", Identifiers.EMPTY));
+      } else if (!appId.matches("[a-zA-Z0-9_]+")) {
+        failures.add(
+            Identifiers.failure(
+                "appId", "Must contain only ASCII letters, digits or underscores (_)"));
+      }
 
       if (credentialProvider == null) {
         failures.add(Identifiers.failure("credentialProvider", "Required"));

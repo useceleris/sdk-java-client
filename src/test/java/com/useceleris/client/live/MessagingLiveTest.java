@@ -2,6 +2,7 @@ package com.useceleris.client.live;
 
 import static com.useceleris.client.live.LiveSupport.DELIVERY_TIMEOUT;
 import static com.useceleris.client.live.LiveSupport.GENERATED_MESSAGE_ID;
+import static com.useceleris.client.live.LiveSupport.appId;
 import static com.useceleris.client.live.LiveSupport.await;
 import static com.useceleris.client.live.LiveSupport.claims;
 import static com.useceleris.client.live.LiveSupport.collect;
@@ -314,7 +315,7 @@ final class MessagingLiveTest {
     Channel publisher =
         live.channel(
             CelerisClient.create(
-                ClientOptions.builder(signing(claims().withReference("limit-publisher")))
+                ClientOptions.builder(appId(), signing(claims().withReference("limit-publisher")))
                     .baseUrl(websocketUrl())
                     .allowInsecureLoopback(true)
                     .publishQueueSize(10_000)

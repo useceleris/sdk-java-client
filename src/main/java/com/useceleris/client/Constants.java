@@ -64,7 +64,7 @@ final class Constants {
   // artifact's; a test keeps it equal to pom.xml, and `make version` sets both.
   static final String SDK_LANGUAGE = "java";
 
-  static final String SDK_VERSION = "1.0.1-SNAPSHOT";
+  static final String SDK_VERSION = "2.0.0";
 
   // Decoder bounds. These limit parsing work and recursion, not message size; no legitimate server
   // message approaches them.
@@ -106,7 +106,7 @@ final class Constants {
   static final int MAXIMUM_PORT = 65_535;
 
   // The longest channel reference the server accepts.
-  static final int MAXIMUM_CHANNEL_REFERENCE_LENGTH = 255;
+  static final int MAXIMUM_CHANNEL_REFERENCE_LENGTH = 128;
 
   // Client commands. A presence query error names PRES_LIST as its sub type (QUERY-01).
   static final String SUBSCRIBE_COMMAND = "SUB";

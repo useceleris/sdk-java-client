@@ -14,12 +14,12 @@ A `Channel` is one WebSocket connection; another `Channel`, even for the same re
 <dependency>
   <groupId>com.useceleris</groupId>
   <artifactId>celeris-client</artifactId>
-  <version>0.1.0</version>
+  <version>2.0.0</version>
 </dependency>
 ```
 
 ```kotlin
-implementation("com.useceleris:celeris-client:0.1.0")
+implementation("com.useceleris:celeris-client:2.0.0")
 ```
 
 Java 17 or newer, module `com.useceleris.client`. The WebSocket is the JDK's own `java.net.http` client, so there are no runtime dependencies, and Android, which lacks it, is not supported.
@@ -27,7 +27,7 @@ Java 17 or newer, module `com.useceleris.client`. The WebSocket is the JDK's own
 ## Quickstart
 
 ```java
-CelerisClient client = CelerisClient.create(ClientOptions.builder(credentialProvider).build());
+CelerisClient client = CelerisClient.create(ClientOptions.builder(appId, credentialProvider).build());
 
 try (Channel channel = client.channel("room-42")) {
   Segment chat = channel.segment("chat");
@@ -43,7 +43,7 @@ try (Channel channel = client.channel("room-42")) {
 }
 ```
 
-`credentialProvider` fetches signed credentials from your server; see [Credentials](#credentials). The SDK's threads are daemon threads, so a program that only listens keeps its main thread alive itself. [examples/Quickstart](examples/com/useceleris/examples/Quickstart.java) is a complete program, with presence.
+`appId` is the public id of your app, the same for all its API keys. It has only ASCII letters, digits or underscores. `credentialProvider` fetches signed credentials from your server; see [Credentials](#credentials). The SDK's threads are daemon threads, so a program that only listens keeps its main thread alive itself. [examples/Quickstart](examples/com/useceleris/examples/Quickstart.java) is a complete program, with presence.
 
 ## Credentials
 
@@ -111,7 +111,7 @@ States run `idle` → `connecting` → `connected`; then `reconnecting` and back
 
 `close()` is terminal and idempotent. It flushes publishes already handed to the socket, fails waiting publishes and presence queries with `CANCELLED`, and returns within about five seconds even when the server does not answer; `closeAsync()` does the same without blocking.
 
-A channel reference is 1 to 255 ASCII letters, digits, `-` or `_`. Segment ids and message ids are non-empty text without CR, LF or unpaired surrogates.
+A channel reference is 1 to 128 ASCII letters, digits, `-` or `_`. Segment ids and message ids are non-empty text without CR, LF or unpaired surrogates.
 
 ## Messages
 
@@ -338,7 +338,7 @@ The production endpoint is built in. Set `baseUrl` only for a local stack or ano
 ```java
 CelerisClient client =
     CelerisClient.create(
-        ClientOptions.builder(credentialProvider)
+        ClientOptions.builder(appId, credentialProvider)
             .baseUrl("ws://localhost:19002")
             .allowInsecureLoopback(true)
             .build());

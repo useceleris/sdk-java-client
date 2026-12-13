@@ -586,6 +586,7 @@ class ReconnectionTest {
     CelerisClient client =
         new CelerisClient(
             ClientOptions.builder(
+                    TestRuntime.APP_ID,
                     request -> CompletableFuture.completedFuture(TestRuntime.CREDENTIALS))
                 .baseUrl("wss://example.test/")
                 .build(),

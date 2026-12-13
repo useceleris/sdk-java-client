@@ -193,7 +193,7 @@ class ConcurrencyTest {
     ThreadedRuntime(Duration presenceQueryTimeout) {
       client =
           new CelerisClient(
-              ClientOptions.builder(this::provide)
+              ClientOptions.builder(TestRuntime.APP_ID, this::provide)
                   .baseUrl("wss://example.test/")
                   .presenceQueryTimeout(presenceQueryTimeout)
                   .build(),

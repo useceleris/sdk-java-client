@@ -34,7 +34,7 @@ final class ReplayLiveTest {
   private static final long REPLAY_LOOKBACK_MILLISECONDS = 60_000;
 
   /** The server keeps at most this many messages per segment for replay. */
-  private static final int BACKLOG_CAPACITY = 100;
+  private static final int BACKLOG_CAPACITY = 256;
 
   /** Publishes are paced in batches below the per-second publish limit, so none is resent. */
   private static final int PUBLISH_BATCH_SIZE = 10;
@@ -145,7 +145,7 @@ final class ReplayLiveTest {
 
   @Test
   @Timeout(180)
-  void replaysAtMostTheLastHundredMessagesOfASegment() throws Exception {
+  void replaysAtMostTheLast256MessagesOfASegment() throws Exception {
     String reference = uniqueChannelReference("replay-capacity");
     Channel publisher = live.connectedChannel(reference);
     List<String> published = numbered(BACKLOG_CAPACITY + 5);
@@ -164,7 +164,7 @@ final class ReplayLiveTest {
 
     assertEquals(
         published.subList(published.size() - BACKLOG_CAPACITY, published.size()), texts(history));
-  } // end method replaysAtMostTheLastHundredMessagesOfASegment
+  } // end method replaysAtMostTheLast256MessagesOfASegment
 
   @Test
   void replaysOnlyTheWindowOfANumericReplayClaim() throws Exception {

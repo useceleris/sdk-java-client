@@ -14,8 +14,8 @@ concurrency:
 
 jobs:
   release-version:
-    # A production release always starts from the reviewed release branch.
-    if: github.ref == 'refs/heads/release'
+    # A maintainer starts this workflow manually, from main only.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -38,7 +38,7 @@ jobs:
 
   # Keep the release gated by every check that protects ordinary changes.
   check:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     needs: release-version
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -57,7 +57,7 @@ jobs:
       - run: ./mvnw -B -ntp verify
 
   reproducible:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     needs: release-version
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -72,8 +72,8 @@ jobs:
       - run: ./mvnw -B -ntp -q clean package -DskipTests && sha256sum --check first.sha256
 
   release:
-    # A maintainer starts this workflow manually, from the release branch only.
-    if: github.ref == 'refs/heads/release'
+    # A maintainer starts this workflow manually, from main only.
+    if: github.ref == 'refs/heads/main'
     needs: [release-version, check, reproducible]
     runs-on: ubuntu-24.04
     timeout-minutes: 30

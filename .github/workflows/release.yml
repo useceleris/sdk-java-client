@@ -25,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Reject snapshot versions
+      - name: Reject snapshot versions and existing tags
         shell: bash
         run: |
           version="$(./mvnw -q -ntp help:evaluate -Dexpression=project.version -DforceStdout)"
@@ -35,6 +35,15 @@ jobs:
               exit 1
               ;;
           esac
+
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null || status=$?
+          if [[ "$status" -eq 0 ]]; then
+            echo "Tag v$version exists; set a new version."
+            exit 1
+          elif [[ "$status" -ne 2 ]]; then
+            exit "$status"
+          fi
 
   # Keep the release gated by every check that protects ordinary changes.
   check:

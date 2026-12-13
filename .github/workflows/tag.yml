@@ -1,0 +1,62 @@
+name: Tag
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The main commit that the release run built. Leave it empty for the tip of main.
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tag
+  cancel-in-progress: false
+
+jobs:
+  # Run it after the deployment is published in the Central Portal. It tags the
+  # commit with the version that Maven Central serves, and makes the GitHub release.
+  tag:
+    # A maintainer starts this workflow manually, from main only.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check the commit, the version and the registry
+        shell: bash
+        env:
+          INPUT_COMMIT: ${{ inputs.commit || github.sha }}
+        run: |
+          commit=$(git rev-parse --verify "$INPUT_COMMIT^{commit}")
+          if ! git merge-base --is-ancestor "$commit" HEAD; then
+            echo "Commit $commit is not on main."
+            exit 1
+          fi
+
+          version=$(git show "$commit:pom.xml" | python3 -c 'import sys, xml.etree.ElementTree as e; print(e.parse(sys.stdin).getroot().findtext("{http://maven.apache.org/POM/4.0.0}version"))')
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null || status=$?
+          if [[ "$status" -eq 0 ]]; then
+            echo "Tag v$version exists."
+            exit 1
+          elif [[ "$status" -ne 2 ]]; then
+            exit "$status"
+          fi
+
+          if ! curl -sSf -o /dev/null "https://repo1.maven.org/maven2/com/useceleris/celeris-client/$version/celeris-client-$version.pom"; then
+            echo "Maven Central has no celeris-client $version. Publish the deployment in the Central Portal and wait until Maven Central serves it."
+            exit 1
+          fi
+
+          echo "COMMIT=$commit" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Tag the commit and make the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --title "v$VERSION" --generate-notes
